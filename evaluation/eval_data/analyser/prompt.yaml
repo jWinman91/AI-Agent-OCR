@@ -29,6 +29,16 @@ kontoauszug:
     Parse values with a two-digit year with format "%d. %m %y"
     and values with a four-digit year with format "%d. %m %Y".
     Do not sort the data by date since the data is already sorted by date in the input file.
+body_weight:
+  data_file: body_weight.csv
+  ground_truth: body_weight.png
+  prompt: |
+    here is the data from my body weight measurements over time.
+    Plot the body weight values over time in a time series plot,
+    with "timestamp" column on the x-axis and the "body_weight" column on the y-axis.
+    Additionally, add a linear trend line to the plot,
+    calculate the average weight loss in kg/week and add it to the legend of the trend line.
+  domain_knowledge_prompt: |
 #saldo_timeseries:
 #  data_file: kontoauszug.csv
 #  ground_truth:
