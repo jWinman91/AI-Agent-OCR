@@ -8,7 +8,8 @@ body_weight:
     here is a picture of me standing on a scale.
     Extract the body weight value given in kg from the image.
   domain_knowledge_prompt: |
-    The values are always of the format XX.X kg and between 80.0 and 92.0 kg.
+    The values are always of the format XX.X and between 80.0 and 92.0.
+    The unit (kg) might be present after the value, but not necessarily.
 kontoauszug-images:
   prompt: |
     you see here my bank account statement.
