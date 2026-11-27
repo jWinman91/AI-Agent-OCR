@@ -343,6 +343,15 @@ textarea:focus {
   border-color: var(--navy);
 }
 
+input:not([type='file']):disabled,
+select:disabled,
+textarea:disabled {
+  background: var(--background);
+  color: var(--muted);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 textarea {
   resize: vertical;
   font-size: 14px;
