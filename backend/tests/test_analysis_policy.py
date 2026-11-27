@@ -28,6 +28,7 @@ ALLOWED_PROGRAMS = {
     "re": "import re\nm = re.compile(r'\\d+').findall('a1b22')",
     "math and datetime": "import math, datetime\n"
     "x = math.floor(2.5) + datetime.date(2026, 1, 1).year",
+    "time": "import time\nt = time.strftime('%Y', time.gmtime(0))",
     "scipy": "from scipy import stats\nr = stats.linregress([1, 2, 3], [2, 4, 7])",
     "agg by name": "r = df.groupby('Typ').agg({'value': 'sum'})",
     "seaborn": "import seaborn as sns\nsns.set_theme(style='whitegrid')\n"

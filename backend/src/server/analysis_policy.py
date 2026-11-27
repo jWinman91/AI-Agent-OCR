@@ -33,7 +33,7 @@ ALLOWED_PACKAGES = frozenset(
 # Standard-library modules without file, network, process or reflection access.
 ALLOWED_STDLIB_MODULES = frozenset(
     """
-    math cmath statistics datetime calendar zoneinfo collections collections.abc
+    math cmath statistics datetime calendar zoneinfo time collections collections.abc
     itertools functools operator decimal fractions numbers random re string
     textwrap json copy bisect heapq warnings
     os os.path posixpath ntpath
