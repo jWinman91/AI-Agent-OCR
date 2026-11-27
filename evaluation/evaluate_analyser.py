@@ -182,6 +182,7 @@ def log_to_mlflow(
             run_name,
             params={
                 "user_prompt": spec.user_prompt,
+                "domain_knowledge_prompt": spec.domain_knowledge_prompt,
                 "input_file": spec.input_file.name,
                 "ground_truth": (
                     spec.ground_truth_path.name if spec.ground_truth_path else "none"
@@ -191,7 +192,10 @@ def log_to_mlflow(
                 "judge_model": context.judge_model,
                 "judge_config_sha": context.judge_config_sha,
             },
-            metrics=evaluation.metrics,
+            metrics={
+                **evaluation.metrics,
+                "execution_time_seconds": outcome.execution_time_seconds,
+            },
             artifact_paths=artifact_paths,
             tags=tags,
         )

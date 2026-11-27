@@ -91,6 +91,7 @@ def outcome(**overrides: object) -> AnalyserRunOutcome:
         "code_summary": "Plots weight.",
         "plot_png": b"PNG",
         "output_csv": b"a,b\n1,2\n",
+        "execution_time_seconds": 1.5,
     }
     values.update(overrides)
     return AnalyserRunOutcome(**values)  # type: ignore[arg-type]
@@ -555,7 +556,10 @@ class RunExperimentTest(MlflowTestCase):
             client.calls.index("run:analyser"),
         )
         run = self.only_run("analyser/weight")
-        self.assertEqual(set(run.data.metrics), set(ALL_METRIC_NAMES))
+        self.assertEqual(
+            set(run.data.metrics),
+            set(ALL_METRIC_NAMES) | {"execution_time_seconds"},
+        )
         self.assertEqual(run.data.metrics["code_simplicity"], 4.0)
         self.assertEqual(run.data.metrics["code_correctness"], 4.0)
         self.assertEqual(run.data.params["analyser_model"], "gemma4:latest")

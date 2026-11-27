@@ -25,6 +25,7 @@ Usage:
     python evaluate_extractor.py
 """
 
+import time
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -50,6 +51,8 @@ def log_to_mlflow(
     experiment_name: str,
     run_name: str,
     user_prompt: str,
+    domain_knowledge_prompt: str,
+    execution_time_seconds: float,
     metrics: dict[str, Any],
     config_path: Path,
     mismatch_paths: list[Path],
@@ -63,6 +66,10 @@ def log_to_mlflow(
         run_name (str): Name of this run; mapped 1:1 to an MLflow run of the
             same name, nested under the MLflow experiment above.
         user_prompt (str): The prompt used for this run, logged as a param.
+        domain_knowledge_prompt (str): The data extractor's domain knowledge for
+            this run, logged as a param.
+        execution_time_seconds (float): Wall-clock seconds for the backend agent
+            run, logged as a metric.
         metrics (dict[str, Any]): The metrics dict returned by
             DataExtractorEvaluator.evaluate_extracted_data (per-field metrics
             plus a macro-averaged "overall" set).
@@ -83,10 +90,14 @@ def log_to_mlflow(
         run_name,
         params={
             "user_prompt": user_prompt,
+            "domain_knowledge_prompt": domain_knowledge_prompt,
             "model": config.get("model"),
             "model_provider": config.get("model_provider"),
         },
-        metrics=flatten_metrics(metrics),
+        metrics={
+            **flatten_metrics(metrics),
+            "execution_time_seconds": execution_time_seconds,
+        },
         artifact_paths=[
             EXTRACTED_DATA_DIR / f"{experiment_name}_{run_name}.csv",
             config_path,
@@ -121,7 +132,11 @@ def run_experiment(
     extractor.upload_files(files)
 
     logger.info("Extracting data...")
+    # Wall-clock of just the backend agent run, matching the analyser's
+    # execution_time_seconds (upload above and save/evaluate below are excluded).
+    start = time.perf_counter()
     data_file_path = extractor.extract_data(user_prompt)
+    execution_time_seconds = time.perf_counter() - start
 
     # The extracted data CSV is the one output kept permanently on disk; the
     # config yaml is only needed transiently to attach as an MLflow artifact.
@@ -142,6 +157,8 @@ def run_experiment(
         experiment_name,
         run_name,
         user_prompt,
+        spec.domain_knowledge_prompt,
+        execution_time_seconds,
         metrics,
         config_path,
         mismatch_paths,

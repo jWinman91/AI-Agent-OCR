@@ -1,6 +1,7 @@
 """Runs the analyser agent on one input file via the backend and collects its
 outputs (code, plot, output data) for judging."""
 
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -24,6 +25,9 @@ class AnalyserRunOutcome:
     code_summary: str
     plot_png: bytes | None
     output_csv: bytes | None
+    # Wall-clock seconds for the backend agent run itself (the /run_single_agent
+    # call), excluding the file upload and the plot/data downloads around it.
+    execution_time_seconds: float
     # Set when the agent reported a plot/data file that could not be
     # downloaded; the run still counts as executed.
     download_error: str | None = None
@@ -73,7 +77,9 @@ class AnalyserRunner:
         with input_file.open("rb") as f:
             self._client.upload_data_file(UploadFile(filename=input_file.name, file=f))
 
+        start = time.perf_counter()
         result = self._client.run_single_agent("analyser", user_prompt)
+        execution_time_seconds = time.perf_counter() - start
 
         # If the orchestrator fails first, the backend returns its response
         # shape instead of an AnalyserResult, so every field may be missing.
@@ -85,6 +91,7 @@ class AnalyserRunner:
             code_summary=result.get("code_summary") or "",
             plot_png=None,
             output_csv=None,
+            execution_time_seconds=execution_time_seconds,
         )
 
         download_errors = []
