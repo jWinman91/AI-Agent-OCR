@@ -23,7 +23,7 @@ npm run dev
 Open the Vite URL (normally http://localhost:5173). Vite proxies `/api` to
 http://127.0.0.1:8000. Set `BACKEND_URL` when starting Vite to use a different target.
 Set `OLLAMA_BASE_URL` on the backend to change its Ollama discovery target.
-Set `VITE_AGENT_TIMEOUT_SECONDS` to change the default 1800-second agent timeout.
+Set `VITE_AGENT_TIMEOUT_SECONDS` to change the default 600-second agent timeout.
 A browser timeout does not cancel backend work; avoid submitting duplicate runs.
 
 ## Workflows

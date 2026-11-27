@@ -242,7 +242,7 @@ it('runs analyser without uploads and keeps its generated table across navigatio
 })
 
 it('renders independent provider and model forms without manual model entry', async () => {
-  window.history.replaceState({}, '', '/')
+  window.history.replaceState({}, '', '/configure')
   await renderReadyWorkspace()
   expect(await screen.findByRole('heading', { name: 'Data extractor' })).toBeInTheDocument()
   await waitFor(() => expect(screen.getAllByLabelText('Model')).toHaveLength(2))
@@ -303,7 +303,7 @@ it('edits and saves bounded sampling settings for both Ollama agent forms', asyn
       return new Response('true')
     }),
   )
-  window.history.replaceState({}, '', '/')
+  window.history.replaceState({}, '', '/configure')
   await renderReadyWorkspace()
 
   await waitFor(() => expect(screen.getAllByLabelText('Provider')).toHaveLength(2))

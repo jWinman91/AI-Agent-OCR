@@ -204,8 +204,8 @@ export const api = {
     if (previousError) body.set('previous_error', previousError)
     if (workflow !== 'pipeline')
       body.set('agent_name', workflow === 'extractor' ? 'data_extractor' : 'analyser')
-    const configured = Number(import.meta.env.VITE_AGENT_TIMEOUT_SECONDS || 1800)
-    const timeout = Number.isFinite(configured) && configured > 0 ? configured * 1000 : 1800000
+    const configured = Number(import.meta.env.VITE_AGENT_TIMEOUT_SECONDS || 600)
+    const timeout = Number.isFinite(configured) && configured > 0 ? configured * 1000 : 600000
     const result = await json<AgentResult>(
       `/api/${workflow === 'pipeline' ? 'run_agents' : 'run_single_agent'}`,
       { method: 'POST', body },

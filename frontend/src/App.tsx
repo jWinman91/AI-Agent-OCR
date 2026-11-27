@@ -78,6 +78,9 @@ type Workspace = {
     closeInstallDialog: () => void
     consume: (workflow: Workflow) => void
 }
+// How many uploaded file names to list before collapsing the rest into a
+// "... and N more" summary, so a large upload doesn't produce a huge list.
+const MAX_LISTED_UPLOADS = 5
 const Context = createContext<Workspace | null>(null)
 function useWorkspace() {
     const value = useContext(Context)
@@ -689,13 +692,19 @@ function WorkflowView({ workflow }: { workflow: Workflow }) {
                     )}
                     {state.uploaded.length > 0 && (
                         <ul className="uploaded-files">
-                            {state.uploaded.map((filename) => (
+                            {state.uploaded.slice(0, MAX_LISTED_UPLOADS).map((filename) => (
                                 <li key={filename}>
                                     <FileText size={18} />
                                     <span>{filename}</span>
                                     <Check size={16} />
                                 </li>
                             ))}
+                            {state.uploaded.length > MAX_LISTED_UPLOADS && (
+                                <li className="uploaded-files-more">
+                                    … and {state.uploaded.length - MAX_LISTED_UPLOADS} more (
+                                    {state.uploaded.length} files uploaded in total)
+                                </li>
+                            )}
                         </ul>
                     )}
                     {analyser && !state.uploaded.length && (
@@ -1217,16 +1226,16 @@ function Shell() {
                     </NavLink>
                     <nav aria-label="Workspace">
                         <NavLink to="/" end>
-                            <Settings2 size={18} />
-                            Configure agents
-                        </NavLink>
-                        <NavLink to="/pipeline">
                             <FileImage size={18} />
                             Run AI Agent OCR
                         </NavLink>
                         <NavLink to="/single">
                             <SlidersHorizontal size={18} />
                             Run single agent
+                        </NavLink>
+                        <NavLink to="/configure">
+                            <Settings2 size={18} />
+                            Configure agents
                         </NavLink>
                     </nav>
                     <div className="backend-status">
@@ -1247,9 +1256,8 @@ function Shell() {
             <div className="main-area">
                 <main>
                     <Routes>
-                        <Route path="/" element={<Configuration />} />
                         <Route
-                            path="/pipeline"
+                            path="/"
                             element={
                                 <>
                                     <PageHeading
@@ -1261,6 +1269,7 @@ function Shell() {
                             }
                         />
                         <Route path="/single" element={<SingleAgent />} />
+                        <Route path="/configure" element={<Configuration />} />
                         <Route
                             path="*"
                             element={

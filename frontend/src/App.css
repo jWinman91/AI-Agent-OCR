@@ -798,6 +798,11 @@ tbody tr:nth-child(even) {
   color: var(--success);
 }
 
+.uploaded-files li.uploaded-files-more {
+  color: var(--muted);
+  border-bottom: none;
+}
+
 .upload-status {
   display: flex;
   gap: 9px;
