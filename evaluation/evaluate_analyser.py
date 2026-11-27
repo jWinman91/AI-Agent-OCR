@@ -24,18 +24,18 @@ the judge reads OPENAI_API_KEY from the environment.
 
 Metrics, params, judge explanations and outputs (plot, code, ...) are logged to
 MLflow (sqlite:///mlflow.db) under an MLflow experiment named
-analyser/{experiment_name} and a run named run_name - failed runs included.
+analyser/{experiment_name} and a run under a freshly generated random run name
+(e.g. calm_holiday_6zs7nzwf) - failed runs included.
 
-If --experiment_name is omitted, every experiment is run in turn; one missing its
+If --experiment-name is omitted, every experiment is run in turn; one missing its
 data file or named ground truth is logged as skipped (NaN metrics) instead of
 aborting the batch.
 
 Usage:
-    python evaluate_analyser.py --experiment_name kontoauszug --run_name gemma4_v1
-    python evaluate_analyser.py --run_name gemma4_v1
+    python evaluate_analyser.py --experiment-name kontoauszug
+    python evaluate_analyser.py
 """
 
-import argparse
 import json
 import os
 import shutil
@@ -45,6 +45,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
+import typer
 import yaml
 from loguru import logger
 from src.analyser import (
@@ -66,6 +67,7 @@ from src.analyser.judge_config import (
 from src.analyser.run_analyser import AnalyserRunner, AnalyserRunOutcome
 from src.experiments import (
     configure_mlflow,
+    generate_run_name,
     log_run_to_mlflow,
     mlflow_experiment_name,
     run_all_experiments,
@@ -236,26 +238,20 @@ def run_experiment(
         )
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="Run and evaluate analyser agent experiment(s) with an LLM judge."
-    )
-    parser.add_argument(
-        "--experiment_name",
-        type=str,
-        default=None,
+def main(
+    experiment_name: str | None = typer.Option(
+        None,
+        "--experiment-name",
         help=(
             "Name of the experiment (key in eval_data/analyser/prompt.yaml). "
             "If omitted, every experiment in that file is run."
         ),
-    )
-    parser.add_argument(
-        "--run_name",
-        type=str,
-        required=True,
-        help="Name of this run, used as the MLflow run name.",
-    )
-    args = parser.parse_args()
+    ),
+) -> None:
+    """Run and evaluate analyser agent experiment(s) with an LLM judge."""
+    # Every run gets a fresh random MLflow run name in MLflow's own style
+    # (e.g. calm_holiday_6zs7nzwf).
+    run_name = generate_run_name()
 
     # Everything that can fail without touching the analyser is checked first:
     # the judge config, the API key and the judge model itself.
@@ -280,19 +276,24 @@ def main() -> None:
     # user had set (e.g. in the UI) is put back once the experiments are done.
     original_domain_knowledge_prompt = runner.current_domain_knowledge_prompt()
     try:
-        if args.experiment_name is None:
+        if experiment_name is None:
             run_all_experiments(
                 list(load_experiment_entries()),
-                args.run_name,
+                run_name,
                 partial(run_experiment, context=context),
                 ALL_METRIC_NAMES,
                 mlflow_prefix=MLFLOW_PREFIX,
             )
         else:
-            run_experiment(args.experiment_name, args.run_name, context)
+            run_experiment(experiment_name, run_name, context)
     finally:
         runner.configure(original_domain_knowledge_prompt)
 
 
+def cli() -> None:
+    """Console-script entry point: parse CLI args via Typer and run main."""
+    typer.run(main)
+
+
 if __name__ == "__main__":
-    main()
+    cli()

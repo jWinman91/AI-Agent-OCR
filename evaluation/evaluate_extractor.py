@@ -8,33 +8,35 @@ Before each experiment the data extractor's domain_knowledge_prompt is set to th
 experiment's one from prompt.yaml (empty if omitted) and stored in the backend; the
 domain_knowledge_prompt stored before the run is restored at the end.
 Metrics, params, and output files are logged to MLflow (sqlite:///mlflow.db) under
-an MLflow experiment named experiment_name and a run named run_name, so past runs
-can be browsed and compared via `mlflow ui --backend-store-uri sqlite:///mlflow.db`.
+an MLflow experiment named experiment_name and a run under a freshly generated
+random run name (e.g. calm_holiday_6zs7nzwf), so past runs can be browsed and
+compared via `mlflow ui --backend-store-uri sqlite:///mlflow.db`.
 Only the extracted data CSV is kept permanently on disk (extracted_data/); the
 per-run config yaml and false positive/negative CSVs are written to the system
 temp directory just long enough to be logged as MLflow artifacts, then removed.
 
-If --experiment_name is omitted, every subdirectory of eval_data/extractor/ is run
+If --experiment-name is omitted, every subdirectory of eval_data/extractor/ is run
 in turn. In that mode, an experiment missing its prompt, ground truth, or test files is
 logged as an error and skipped (with NaN metrics logged to MLflow) rather than
 aborting the whole batch.
 
 Usage:
-    python evaluate_extractor.py --experiment_name body_weight --run_name gemma4_v1
-    python evaluate_extractor.py --run_name gemma4_v1
+    python evaluate_extractor.py --experiment-name body_weight
+    python evaluate_extractor.py
 """
 
-import argparse
 from functools import partial
 from pathlib import Path
 from typing import Any
 
+import typer
 import yaml
 from loguru import logger
 from src.experiments import (
     configure_mlflow,
     discover_experiment_names,
     flatten_metrics,
+    generate_run_name,
     log_run_to_mlflow,
     run_all_experiments,
 )
@@ -156,28 +158,22 @@ def run_experiment(
     )
 
 
-def main() -> None:
-    # experiment_name and run_name are the only CLI args - everything else
-    # (prompts, test data, ground truth) is looked up from disk by convention.
-    parser = argparse.ArgumentParser(
-        description="Run and evaluate data_extractor agent experiment(s)."
-    )
-    parser.add_argument(
-        "--experiment_name",
-        type=str,
-        default=None,
+def main(
+    experiment_name: str | None = typer.Option(
+        None,
+        "--experiment-name",
         help=(
             "Name of the experiment (subfolder of eval_data/extractor/). "
             "If omitted, every experiment under eval_data/extractor/ is run."
         ),
-    )
-    parser.add_argument(
-        "--run_name",
-        type=str,
-        required=True,
-        help="Name of this run, used to tag the saved outputs.",
-    )
-    args = parser.parse_args()
+    ),
+) -> None:
+    """Run and evaluate data_extractor agent experiment(s)."""
+    # experiment_name is the only CLI arg - everything else (prompts, test
+    # data, ground truth) is looked up from disk by convention. Every run gets
+    # a fresh random MLflow run name in MLflow's own style
+    # (e.g. calm_holiday_6zs7nzwf).
+    run_name = generate_run_name()
 
     configure_mlflow()
     extractor = DataExtractor()
@@ -185,18 +181,23 @@ def main() -> None:
     # user had set (e.g. in the UI) is put back once the experiments are done.
     original_domain_knowledge_prompt = extractor.current_domain_knowledge_prompt()
     try:
-        if args.experiment_name is None:
+        if experiment_name is None:
             run_all_experiments(
                 discover_experiment_names(EXTRACTOR_TEST_DATA_DIR),
-                args.run_name,
+                run_name,
                 partial(run_experiment, extractor=extractor),
                 [f"{name}_overall" for name in ALL_OVERALL_METRIC_NAMES],
             )
         else:
-            run_experiment(args.experiment_name, args.run_name, extractor)
+            run_experiment(experiment_name, run_name, extractor)
     finally:
         extractor.configure(original_domain_knowledge_prompt)
 
 
+def cli() -> None:
+    """Console-script entry point: parse CLI args via Typer and run main."""
+    typer.run(main)
+
+
 if __name__ == "__main__":
-    main()
+    cli()

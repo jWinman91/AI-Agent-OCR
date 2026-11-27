@@ -26,7 +26,7 @@ wheels = [
 [[package]]
 name = "ai-agent-ocr"
 version = "0.1.0"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "fastapi" },
     { name = "loguru" },
@@ -52,6 +52,7 @@ dependencies = [
     { name = "st-pages" },
     { name = "statsmodels" },
     { name = "streamlit" },
+    { name = "typer" },
     { name = "uvicorn" },
     { name = "xlrd" },
     { name = "yfinance" },
@@ -96,6 +97,7 @@ requires-dist = [
     { name = "st-pages" },
     { name = "statsmodels" },
     { name = "streamlit" },
+    { name = "typer" },
     { name = "types-pyyaml", marker = "extra == 'dev'" },
     { name = "uvicorn" },
     { name = "xlrd" },

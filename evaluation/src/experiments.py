@@ -13,12 +13,15 @@ regardless of the directory they are started from.
 """
 
 import math
+import secrets
+import string
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
 import mlflow
 from loguru import logger
+from mlflow.utils.name_utils import _GENERATOR_NOUNS, _GENERATOR_PREDICATES
 
 EVALUATION_DIR = Path(__file__).resolve().parent.parent
 TEST_DATA_DIR = EVALUATION_DIR / "eval_data"
@@ -35,6 +38,27 @@ PROMPT_FILE_NAME = "prompt.yaml"
 class ExperimentDataMissing(Exception):
     """Raised when an experiment is missing its prompt, ground truth, or test
     data files - i.e. data the user needs to add, not a run/backend failure."""
+
+
+# Length of the random alphanumeric suffix appended to a generated run name,
+# e.g. the "6zs7nzwf" in "calm_holiday_6zs7nzwf".
+_RUN_NAME_SUFFIX_LENGTH = 8
+
+
+def generate_run_name() -> str:
+    """Builds a random run name in the style MLflow uses for unnamed runs, e.g.
+    "calm_holiday_6zs7nzwf": an adjective and a noun from MLflow's own word
+    lists plus a random lowercase-alphanumeric suffix, all joined by
+    underscores.
+
+    Returns:
+        str: A fresh random run name.
+    """
+    adjective = secrets.choice(_GENERATOR_PREDICATES)
+    noun = secrets.choice(_GENERATOR_NOUNS)
+    alphabet = string.ascii_lowercase + string.digits
+    suffix = "".join(secrets.choice(alphabet) for _ in range(_RUN_NAME_SUFFIX_LENGTH))
+    return f"{adjective}_{noun}_{suffix}"
 
 
 def configure_mlflow() -> None:
