@@ -1,0 +1,30 @@
+[package]
+name = "ai-agent-ocr-desktop"
+version = "0.1.0"
+description = "AI-Agent-OCR desktop application"
+authors = ["AI-Agent-OCR Maintainers"]
+edition = "2021"
+rust-version = "1.77.2"
+
+[lib]
+name = "ai_agent_ocr_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+ureq = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(unix)'.dependencies]
+# Used to put the backend in its own process group (setsid) and kill the whole
+# group on exit, so the PyInstaller Python child holding the port dies too.
+libc = "0.2"
+
+[features]
+# this feature is used for production builds or when a dev server is not specified,
+# DO NOT REMOVE!!
+custom-protocol = ["tauri/custom-protocol"]

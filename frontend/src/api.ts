@@ -46,6 +46,13 @@ export type ResultView = {
 export const outputPath = (path?: string | null) => (path && path !== '.' ? path : undefined)
 const encodePath = (path: string) => path.split('/').map(encodeURIComponent).join('/')
 
+// In dev, VITE_API_BASE is empty and the Vite proxy forwards `/api/*` to the
+// backend (stripping the `/api` prefix). In the packaged desktop app there is no
+// proxy, so VITE_API_BASE is set to the backend origin (e.g. http://127.0.0.1:8000)
+// and we strip the `/api` prefix ourselves to match the backend's root routes.
+const API_BASE = import.meta.env.VITE_API_BASE ?? ''
+const apiUrl = (path: string) => (API_BASE ? API_BASE + path.replace(/^\/api/, '') : path)
+
 async function request(path: string, init: RequestInit = {}, timeout = 60000): Promise<Response> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeout)
@@ -93,7 +100,7 @@ async function catalog(path: string): Promise<string[]> {
   return values
 }
 async function ollamaDependencyStatus(): Promise<OllamaDependencyStatus> {
-  const value = await json<unknown>('/api/ollama/dependency-status/')
+  const value = await json<unknown>(apiUrl('/api/ollama/dependency-status/'))
   if (
     typeof value !== 'object' ||
     value === null ||
@@ -112,7 +119,7 @@ async function pullOllamaModel(
 ): Promise<void> {
   let response: Response
   try {
-    response = await fetch('/api/ollama/pull-model/', { method: 'POST', signal })
+    response = await fetch(apiUrl('/api/ollama/pull-model/'), { method: 'POST', signal })
   } catch (error) {
     if (signal.aborted) throw error
     if (error instanceof TypeError)
@@ -164,12 +171,12 @@ async function pullOllamaModel(
   if (!succeeded) throw new Error('Ollama ended the download without confirming success.')
 }
 export const api = {
-  initialize: () => confirmed('/api/update_agents/', { method: 'POST' }),
+  initialize: () => confirmed(apiUrl('/api/update_agents/'), { method: 'POST' }),
   ollamaDependencyStatus,
   pullOllamaModel,
-  config: (agent: AgentName) => json<AgentConfig>(`/api/get_config/?config_name=${agent}`),
+  config: (agent: AgentName) => json<AgentConfig>(apiUrl(`/api/get_config/?config_name=${agent}`)),
   save: async (agent: AgentName, config: AgentConfig) => {
-    await confirmed(`/api/upload_config/?config_name=${agent}`, {
+    await confirmed(apiUrl(`/api/upload_config/?config_name=${agent}`), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(config),
@@ -177,14 +184,16 @@ export const api = {
     await api.initialize()
   },
   reset: async (agent: AgentName) => {
-    await confirmed(`/api/reset_config/?config_name=${agent}`, { method: 'POST' })
+    await confirmed(apiUrl(`/api/reset_config/?config_name=${agent}`), { method: 'POST' })
     await api.initialize()
   },
   setKey: (key: string) =>
-    confirmed(`/api/set_openai_api_key/?api_key=${encodeURIComponent(key)}`, { method: 'POST' }),
-  providers: () => catalog('/api/get_model_providers/'),
+    confirmed(apiUrl(`/api/set_openai_api_key/?api_key=${encodeURIComponent(key)}`), {
+      method: 'POST',
+    }),
+  providers: () => catalog(apiUrl('/api/get_model_providers/')),
   models: (provider: string) =>
-    catalog(`/api/get_models/?model_provider=${encodeURIComponent(provider)}`),
+    catalog(apiUrl(`/api/get_models/?model_provider=${encodeURIComponent(provider)}`)),
   upload: async (workflow: Workflow, files: File[], resize: string) => {
     if (!files.length) throw new Error('Select a file before uploading.')
     const pdf = files.some((file) => file.name.toLowerCase().endsWith('.pdf'))
@@ -196,7 +205,7 @@ export const api = {
     files.forEach((file) => body.append(workflow === 'analyser' || pdf ? 'file' : 'files', file))
     if (workflow !== 'analyser') body.append('resize', resize)
     const path = workflow === 'analyser' ? 'uploaddatafile' : pdf ? 'uploadpdf/' : 'uploadimages/'
-    if ((await json<unknown>(`/api/${path}`, { method: 'POST', body }, 300000)) !== true)
+    if ((await json<unknown>(apiUrl(`/api/${path}`), { method: 'POST', body }, 300000)) !== true)
       throw new Error('Upload was not confirmed.')
   },
   run: async (workflow: Workflow, prompt: string, previousError?: string) => {
@@ -207,7 +216,7 @@ export const api = {
     const configured = Number(import.meta.env.VITE_AGENT_TIMEOUT_SECONDS || 600)
     const timeout = Number.isFinite(configured) && configured > 0 ? configured * 1000 : 600000
     const result = await json<AgentResult>(
-      `/api/${workflow === 'pipeline' ? 'run_agents' : 'run_single_agent'}`,
+      apiUrl(`/api/${workflow === 'pipeline' ? 'run_agents' : 'run_single_agent'}`),
       { method: 'POST', body },
       timeout,
     )
@@ -225,7 +234,7 @@ export async function loadResult(result: AgentResult, workflow: Workflow): Promi
   if (csv) {
     try {
       view.csv = await (
-        await request(`/api/df_path/${encodePath(csv)}/download_data`, {}, 300000)
+        await request(apiUrl(`/api/df_path/${encodePath(csv)}/download_data`), {}, 300000)
       ).text()
       const parsed = Papa.parse<string[]>(view.csv, { skipEmptyLines: 'greedy' })
       const parseError = parsed.errors.find((error) => error.code !== 'UndetectableDelimiter')
@@ -239,7 +248,7 @@ export async function loadResult(result: AgentResult, workflow: Workflow): Promi
   if (plot) {
     try {
       view.plot = await (
-        await request(`/api/plot_path/${encodePath(plot)}/download_plot`, {}, 300000)
+        await request(apiUrl(`/api/plot_path/${encodePath(plot)}/download_plot`), {}, 300000)
       ).blob()
     } catch (error) {
       view.errors.push(`Cannot download plot: ${message(error)}`)

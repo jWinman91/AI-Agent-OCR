@@ -1,5 +1,16 @@
 line-length = 88
 
+# Generated / vendored build artifacts for the Tauri desktop app (PyInstaller
+# output: bundled copies of the backend plus vendored libraries like matplotlib
+# and cv2). These are not our source and must never be formatted or linted,
+# even when ruff is pointed directly at tauri_installer/ or run with
+# --no-respect-gitignore.
+extend-exclude = [
+    "tauri_installer/src-tauri/backend-dist",
+    "tauri_installer/src-tauri/target",
+    "tauri_installer/src-tauri/gen",
+]
+
 [format]
 quote-style = "double"
 indent-style = "space"

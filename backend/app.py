@@ -9,6 +9,7 @@ from typing import List, Literal
 import requests
 import uvicorn
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from loguru import logger
 from src.agents.agents_runner import AgentRunner
@@ -81,6 +82,22 @@ class AiAgentOcrApp:
         )
 
         self.app = FastAPI()
+        # In the packaged desktop app the frontend is served by the Tauri webview
+        # (origin tauri://localhost on macOS) and calls this backend at
+        # http://127.0.0.1:<port>, which is cross-origin. Allow the Tauri and Vite
+        # dev origins so those requests are not blocked by the browser. Running the
+        # backend standalone (same-origin via the Vite proxy) is unaffected.
+        self.app.add_middleware(
+            CORSMiddleware,
+            allow_origins=[
+                "tauri://localhost",
+                "http://tauri.localhost",
+                "http://localhost:5173",
+                "http://127.0.0.1:5173",
+            ],
+            allow_methods=["*"],
+            allow_headers=["*"],
+        )
         self._register_routes()
 
     def _register_routes(self) -> None:

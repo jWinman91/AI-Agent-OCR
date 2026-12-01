@@ -227,3 +227,15 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# Tauri desktop app (tauri_installer/) build artifacts
+# src-tauri/target/ is already covered by target/ above.
+tauri_installer/src-tauri/backend-dist/
+tauri_installer/src-tauri/gen/
+
+# Staged poppler payload (regenerate with tauri_installer/scripts/stage-poppler.sh)
+tauri_installer/resources/poppler/*
+!tauri_installer/resources/poppler/.gitkeep
+
+# Convenience copy of the built installer at the repo root (see build-desktop.sh)
+/*.dmg

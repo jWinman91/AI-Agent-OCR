@@ -67,9 +67,15 @@ dev = [
   "pre-commit",
   "pandas-stubs",
   "types-PyYAML",
+  # Builds the backend into a standalone executable for the Tauri desktop app
+  # (see tauri_installer/). Only needed on the build machine.
+  "pyinstaller",
 ]
 
 [tool.uv]
 required-environments = [
   "sys_platform == 'darwin' and platform_machine == 'x86_64'",
+  # Required so the desktop sidecar (tauri_installer/) can be built as a native
+  # arm64 binary on Apple Silicon.
+  "sys_platform == 'darwin' and platform_machine == 'arm64'",
 ]

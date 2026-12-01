@@ -1,0 +1,12 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Permissions for the AI-Agent-OCR desktop shell. The backend process is spawned directly by the Rust host (std::process::Command), so no shell-plugin scope is required; the window is shown only after the backend is ready.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:path:default",
+    "core:window:allow-show",
+    "core:window:allow-hide"
+  ]
+}
