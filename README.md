@@ -40,6 +40,14 @@ npm run dev
 Open http://localhost:5173. See [frontend/README.md](frontend/README.md) for theme
 tokens, API proxy settings, tests, and static deployment requirements.
 
+## Desktop app (macOS)
+
+The project can also be packaged as a standalone macOS desktop application
+(Apple Silicon) that bundles the FastAPI backend as a sidecar — no separate
+Python or Node setup is needed to run it, only Ollama. The Tauri-based installer,
+its build script and full setup/build/install/troubleshooting instructions live
+in [tauri_installer/README.md](tauri_installer/README.md).
+
 ## Pre-commit checks
 
 Install the development tools and Git hooks once per clone:
