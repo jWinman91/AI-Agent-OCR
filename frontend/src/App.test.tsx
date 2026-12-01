@@ -241,6 +241,30 @@ it('runs analyser without uploads and keeps its generated table across navigatio
   expect(await screen.findByText('123.45')).toBeInTheDocument()
 })
 
+it('clears run prompts when the brand logo is clicked but keeps them on plain navigation', async () => {
+  await renderReadyWorkspace()
+  fireEvent.mouseDown(screen.getByRole('tab', { name: 'Analyser' }), { button: 0, ctrlKey: false })
+  fireEvent.click(screen.getByRole('tab', { name: 'Analyser' }))
+  fireEvent.change(screen.getByLabelText('Analysis prompt'), {
+    target: { value: 'Download and analyse data' },
+  })
+  expect(screen.getByLabelText('Analysis prompt')).toHaveValue('Download and analyse data')
+
+  // Plain navigation preserves the prompt.
+  fireEvent.click(screen.getByRole('link', { name: 'Configure agents' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Run single agent' }))
+  fireEvent.mouseDown(screen.getByRole('tab', { name: 'Analyser' }), { button: 0, ctrlKey: false })
+  fireEvent.click(screen.getByRole('tab', { name: 'Analyser' }))
+  expect(screen.getByLabelText('Analysis prompt')).toHaveValue('Download and analyse data')
+
+  // Clicking the brand logo starts a fresh run and clears it.
+  fireEvent.click(screen.getByRole('link', { name: /start a fresh run/i }))
+  fireEvent.click(screen.getByRole('link', { name: 'Run single agent' }))
+  fireEvent.mouseDown(screen.getByRole('tab', { name: 'Analyser' }), { button: 0, ctrlKey: false })
+  fireEvent.click(screen.getByRole('tab', { name: 'Analyser' }))
+  expect(screen.getByLabelText('Analysis prompt')).toHaveValue('')
+})
+
 it('renders independent provider and model forms without manual model entry', async () => {
   window.history.replaceState({}, '', '/configure')
   await renderReadyWorkspace()

@@ -65,6 +65,7 @@ type Workspace = {
     installDialogOpen: boolean
     ready: boolean
     states: Record<Workflow, RunState>
+    resetRunWorkspaces: () => void
     update: (workflow: Workflow, patch: Partial<RunState>) => void
     operation: (label: string, work: () => Promise<void>, owner?: symbol) => Promise<boolean>
     reserve: () => symbol | undefined
@@ -123,6 +124,18 @@ function WorkspaceProvider({ children }: { children: ReactNode }) {
                 ...(patch.result ? { resultRevision: (current[workflow].resultRevision || 0) + 1 } : {}),
             },
         }))
+    // Clear the prompts, uploaded files and results of all three run workflows
+    // back to a clean slate. Wired to the brand logo so, in the desktop app
+    // (where there is no browser refresh), the user can start fresh. The
+    // configuration page keeps its own state and is intentionally untouched.
+    const resetRunWorkspaces = () => {
+        presented.current = {}
+        setStates({
+            pipeline: { prompt: '', uploaded: [] },
+            extractor: { prompt: '', uploaded: [] },
+            analyser: { prompt: '', uploaded: [] },
+        })
+    }
     const consume = (workflow: Workflow) =>
         setStates((current) => {
             const next = { ...current }
@@ -247,6 +260,7 @@ function WorkspaceProvider({ children }: { children: ReactNode }) {
                 installDialogOpen,
                 ready,
                 states,
+                resetRunWorkspaces,
                 update,
                 operation,
                 reserve,
@@ -1213,13 +1227,19 @@ function DependencyGate() {
     )
 }
 function Shell() {
-    const { busy, ready } = useWorkspace()
+    const { busy, ready, resetRunWorkspaces } = useWorkspace()
     if (!ready) return <DependencyGate />
     return (
         <div className="app-shell">
             <header className="site-header">
                 <div className="header-bar">
-                    <NavLink to="/" className="brand" aria-label="winmor AI Agent OCR">
+                    <NavLink
+                        to="/"
+                        className="brand"
+                        aria-label="winmor AI Agent OCR — start a fresh run"
+                        title="Start a fresh run (clears prompts and uploads)"
+                        onClick={() => resetRunWorkspaces()}
+                    >
                         <img className="brand-mark" src={isotype} alt="" width={46} height={31} />
                         <span className="wordmark">winmor</span>
                         <span className="product-name">AI Agent OCR</span>
