@@ -19,5 +19,4 @@ indent-style = "space"
 select = ["E", "F", "ANN"]
 
 [lint.per-file-ignores]
-"streamlit-app/src/backend_client/request_be.py" = ["F811"]
 "evaluation/src/backend_client/request_be.py" = ["F811"]

@@ -26,7 +26,7 @@ repos:
         files: ^(backend/.*\.py|mypy\.ini|pyproject\.toml|uv\.lock)$
       - id: mypy-evaluation
         name: mypy (evaluation)
-        entry: uv run --extra dev mypy --config-file evaluation/mypy.ini evaluation/evaluate_analyser.py evaluation/evaluate_extractor.py evaluation/src evaluation/tests
+        entry: uv run --extra eval --extra dev mypy --config-file evaluation/mypy.ini evaluation/evaluate_analyser.py evaluation/evaluate_extractor.py evaluation/src evaluation/tests
         language: system
         pass_filenames: false
         files: ^(evaluation/.*\.py|evaluation/mypy\.ini|pyproject\.toml|uv\.lock)$
@@ -38,7 +38,7 @@ repos:
         files: ^(backend/.*\.(py|yaml)|pyproject\.toml|uv\.lock)$
       - id: evaluation-tests
         name: Evaluation tests
-        entry: uv run --extra dev python -m unittest discover -s evaluation/tests -t evaluation
+        entry: uv run --extra eval --extra dev python -m unittest discover -s evaluation/tests -t evaluation
         language: system
         pass_filenames: false
         files: ^(evaluation/.*\.(py|yaml)|pyproject\.toml|uv\.lock)$

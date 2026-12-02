@@ -1,7 +1,7 @@
 [project]
 name = "ai-agent-ocr"
 version = "0.1.0"
-description = "AI Agent OCR backend and Streamlit app"
+description = "AI Agent OCR backend"
 readme = "README.md"
 requires-python = ">=3.11,<3.12"
 license = { file = "LICENSE" }
@@ -16,14 +16,16 @@ dependencies = [
   "uvicorn",
   "pydantic-ai",
   "pandas",
+  # Required for pandas' `.style` accessor, which the analyser's allowed pandas
+  # API may use. Previously pulled in transitively by mlflow (via flask); declared
+  # explicitly now that mlflow is an eval-only extra.
+  "jinja2",
   "polars",
   "openpyxl",
   "xlrd",
   "pyaml",
   "pillow",
   "matplotlib",
-  "streamlit",
-  "st_pages",
   "pyyaml",
   "multipledispatch",
   "yfinance",
@@ -38,8 +40,6 @@ dependencies = [
   "opencv-python",
   "sktime",
   "pdf_inspector",
-  "mlflow",
-  "typer"
 ]
 
 # Shortcuts for the evaluation CLIs, e.g. `uv run eval_extractor --experiment-name
@@ -60,6 +60,14 @@ packages = ["evaluation"]
 sources = ["evaluation"]
 
 [project.optional-dependencies]
+# Evaluation harness (evaluation/). Not used by the backend or the desktop app,
+# so these are kept out of the app runtime deps to avoid bundling their large
+# transitive trees (mlflow pulls in pyarrow/boto3/temporalio) into the Tauri
+# installer. Install with `uv sync --extra eval` before running the eval CLIs.
+eval = [
+  "mlflow",
+  "typer",
+]
 # Developer tooling
 dev = [
   "mypy",

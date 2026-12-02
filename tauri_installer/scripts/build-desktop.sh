@@ -74,7 +74,10 @@ fi
 # --- 1. Build the backend with PyInstaller -----------------------------------
 log "Building backend executable with PyInstaller"
 cd "${REPO_ROOT}"
-uv sync --extra dev
+# `dev` brings in pyinstaller. The `eval` extra (mlflow/typer and their large
+# transitive trees: pyarrow/boto3/temporalio) is deliberately NOT installed so it
+# never ends up in the bundle; --exact prunes it if a prior sync left it behind.
+uv sync --exact --extra dev
 rm -rf "${REPO_ROOT}/build" "${PY_DIST_DIR}"
 uv run pyinstaller --noconfirm --clean --distpath "${REPO_ROOT}/dist" "${SPEC_FILE}"
 
