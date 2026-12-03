@@ -1,4 +1,5 @@
 import io
+import os
 from pathlib import Path
 
 import cv2
@@ -118,7 +119,17 @@ class Preprocessor:
         :return: List of images as UploadFile objects
         """
         pdf_bytes = self._get_pdf_bytes(pdf_file)
-        pil_images = convert_from_bytes(pdf_bytes, dpi=dpi)
+        # In the packaged desktop app the backend runs with a minimal PATH (no
+        # Homebrew), so point pdf2image at the bundled poppler binaries explicitly
+        # when the sidecar has set POPPLER_PATH. Running from source leaves it
+        # unset, and pdf2image resolves pdftoppm from PATH as usual.
+        poppler_path = os.environ.get("POPPLER_PATH")
+        if poppler_path:
+            pil_images = convert_from_bytes(
+                pdf_bytes, dpi=dpi, poppler_path=poppler_path
+            )
+        else:
+            pil_images = convert_from_bytes(pdf_bytes, dpi=dpi)
 
         image_files = []
         for i, pil_image in enumerate(pil_images):
