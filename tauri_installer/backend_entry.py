@@ -69,10 +69,14 @@ def _prepare_environment(bundle_root: Path, app_data_dir: Path) -> None:
     if str(backend_dir) not in sys.path:
         sys.path.insert(0, str(backend_dir))
 
-    # pdf2image shells out to pdftoppm/pdftocairo; make the bundled poppler
-    # binaries discoverable on PATH.
+    # pdf2image shells out to pdftoppm/pdftocairo. Point it at the bundled poppler
+    # explicitly via POPPLER_PATH (read by the preprocessor) rather than relying on
+    # PATH: a Finder-launched app gets a minimal PATH without Homebrew, so without
+    # this it would either find nothing or fall back to a system poppler. We still
+    # prepend the dir to PATH as a belt-and-suspenders fallback.
     poppler_dir = bundle_root / "resources" / "poppler"
     if poppler_dir.is_dir():
+        os.environ["POPPLER_PATH"] = str(poppler_dir)
         os.environ["PATH"] = os.pathsep.join(
             [str(poppler_dir), os.environ.get("PATH", "")]
         )

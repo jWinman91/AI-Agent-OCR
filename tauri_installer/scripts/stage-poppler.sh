@@ -36,9 +36,16 @@ mkdir -p "${DEST}"
 # Keep the .gitkeep so the (otherwise empty) dir stays tracked when unstaged.
 : > "${DEST}/.gitkeep"
 
-# Copy the two executables we need.
+# Copy the executables pdf2image invokes: pdftoppm/pdftocairo render pages, and
+# pdfinfo is used to get the page count before rendering (convert_from_* calls it
+# first). All three must be present, or pdf2image raises PDFInfoNotInstalledError.
 cp "${PP_PREFIX}/bin/pdftoppm"   "${DEST}/"
 cp "${PP_PREFIX}/bin/pdftocairo" "${DEST}/"
+cp "${PP_PREFIX}/bin/pdfinfo"    "${DEST}/"
+# Homebrew ships these 0555 (read-only). install_name_tool (below) and Tauri's
+# bundler (which re-signs Mach-O resources) both need write access, so make the
+# executables writable; the dylib copy loop already does this for libraries.
+chmod u+w "${DEST}/pdftoppm" "${DEST}/pdftocairo" "${DEST}/pdfinfo"
 
 # --- Recursively gather the dylib closure ------------------------------------
 # A path is "bundleable" if it is not a system library. We resolve @rpath/… and
@@ -86,7 +93,7 @@ resolve_dep() {
 SEEN=""
 seen() { printf '%s' "${SEEN}" | grep -qxF "$1"; }
 
-QUEUE=("${DEST}/pdftoppm" "${DEST}/pdftocairo")
+QUEUE=("${DEST}/pdftoppm" "${DEST}/pdftocairo" "${DEST}/pdfinfo")
 
 while [ "${#QUEUE[@]}" -gt 0 ]; do
   current="${QUEUE[0]}"
@@ -118,7 +125,7 @@ for lib in "${DEST}"/*.dylib; do
   install_name_tool -id "@loader_path/$(basename "${lib}")" "${lib}" 2>/dev/null || true
 done
 
-for f in "${DEST}/pdftoppm" "${DEST}/pdftocairo" "${DEST}"/*.dylib; do
+for f in "${DEST}/pdftoppm" "${DEST}/pdftocairo" "${DEST}/pdfinfo" "${DEST}"/*.dylib; do
   [ -e "${f}" ] || continue
   while IFS= read -r dep; do
     [ -z "${dep}" ] && continue
@@ -134,7 +141,7 @@ done
 # --- Verify no un-bundled Homebrew paths remain ------------------------------
 log "Verifying self-containment"
 leaks=0
-for f in "${DEST}/pdftoppm" "${DEST}/pdftocairo" "${DEST}"/*.dylib; do
+for f in "${DEST}/pdftoppm" "${DEST}/pdftocairo" "${DEST}/pdfinfo" "${DEST}"/*.dylib; do
   [ -e "${f}" ] || continue
   if otool -L "${f}" | sed -n '2,$p' | awk '{print $1}' \
       | grep -Eq '^(/opt/homebrew|/usr/local|@rpath)'; then

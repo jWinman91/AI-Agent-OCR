@@ -86,11 +86,11 @@ node --version           # e.g. v22+ or v24+
 
 ### Step 2 — Stage poppler (one-time per machine)
 
-`pdf2image` shells out to poppler's `pdftoppm`/`pdftocairo` at runtime. This
-script copies those two binaries plus the full recursive closure of dylibs they
-depend on, rewrites every load path to `@loader_path`, ad-hoc re-signs them, and
-verifies nothing still points at Homebrew — so the result runs on machines
-without Homebrew:
+`pdf2image` shells out to poppler's `pdftoppm`/`pdftocairo` (to render pages) and
+`pdfinfo` (to read the page count first) at runtime. This script copies those
+three binaries plus the full recursive closure of dylibs they depend on, rewrites
+every load path to `@loader_path`, ad-hoc re-signs them, and verifies nothing
+still points at Homebrew — so the result runs on machines without Homebrew:
 
 ```bash
 tauri_installer/scripts/stage-poppler.sh
@@ -213,9 +213,25 @@ above to see why the backend did not come up.
 Ollama is external — start it (`ollama serve` or the Ollama app). Then click
 "Check again". The required model name comes from the orchestrator config.
 
-**PDF upload fails but images work.**
-poppler was not bundled. Either rebuild after staging poppler (see above) or
-`brew install poppler` on the user's machine.
+**PDF upload fails but images work** (frontend shows "Cannot reach the service").
+The backend crashes in `pdf2image` and drops the connection. Causes, in order:
+- poppler was not staged before the build. Stage it (see above) and rebuild.
+- poppler's binaries are not self-contained in the bundle. They must live under
+  `_internal/resources/poppler/` with `@loader_path` load commands, copied in by
+  `build-desktop.sh` **after** PyInstaller (not via the `.spec`). If PyInstaller
+  processes them, it rewrites `@loader_path`→`@rpath`+`_internal` and hoists
+  dylibs, which then collide with older copies the Python stack puts in
+  `_internal/` (e.g. `libharfbuzz`), aborting `pdftoppm` at load time.
+- `pdfinfo` is missing from the staged set (`pdf2image` calls it for the page
+  count). `stage-poppler.sh` bundles `pdftoppm`, `pdftocairo` and `pdfinfo`.
+
+`build-desktop.sh` guards against all three: it fails the build if any of the
+three binaries is missing, has non-`@loader_path` deps, or cannot load under a
+minimal (Homebrew-free) environment. To debug by hand, run one under a stripped
+PATH — a dyld abort exits 134:
+```bash
+env -i PATH=/usr/bin:/bin ".../_internal/resources/poppler/pdftoppm" -v
+```
 
 **My config/edits disappeared after an update.**
 Config lives in `~/Library/Application Support/com.aiagentocr.desktop/config.db`

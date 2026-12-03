@@ -84,17 +84,75 @@ uv run pyinstaller --noconfirm --clean --distpath "${REPO_ROOT}/dist" "${SPEC_FI
 [ -x "${PY_DIST_DIR}/ai_agent_ocr_backend" ] \
   || die "PyInstaller did not produce ${PY_DIST_DIR}/ai_agent_ocr_backend"
 
+# --- 1b. Copy poppler into the onedir AFTER PyInstaller ----------------------
+# poppler must NOT go through PyInstaller (see the note in the .spec): its Mach-O
+# fix-up pass rewrites the staged @loader_path wiring to @rpath/_internal and
+# hoists dylibs, which collides with older copies of the same libs (libharfbuzz)
+# that the Python stack drops into _internal/. Copying the self-contained tree in
+# here, after PyInstaller is done, keeps its load commands untouched and its
+# dylibs isolated under resources/poppler/. backend_entry.py resolves this exact
+# path (_MEIPASS/resources/poppler = _internal/resources/poppler) and exports it
+# as POPPLER_PATH for pdf2image.
+if [ -f "${POPPLER_DIR}/pdftoppm" ]; then
+  log "Copying bundled poppler into the backend (post-PyInstaller)"
+  POPPLER_DEST="${PY_DIST_DIR}/_internal/resources/poppler"
+  rm -rf "${POPPLER_DEST}"
+  mkdir -p "${POPPLER_DEST}"
+  # -R preserves the files as-is; -p keeps exec bits. Skip the .gitkeep marker.
+  for f in "${POPPLER_DIR}"/*; do
+    [ "$(basename "${f}")" = ".gitkeep" ] && continue
+    cp -Rp "${f}" "${POPPLER_DEST}/"
+  done
+  # Homebrew ships these read-only (0555). Tauri's bundler re-signs every Mach-O
+  # resource and needs write access to do so; on a read-only file it errors
+  # ("Permission denied") and can silently drop the file from the .app (this is how
+  # pdfinfo went missing while pdftoppm/pdftocairo survived). Make them writable.
+  chmod -R u+w "${POPPLER_DEST}"
+  # Sanity-check each executable pdf2image invokes: self-contained (no @rpath /
+  # Homebrew leaks) AND actually loads under a minimal, Finder-like environment
+  # (no Homebrew on PATH) -- the exact condition that was crashing the packaged
+  # app. A dyld load failure exits 134 (SIGABRT), so a non-zero exit fails here.
+  for bin in pdftoppm pdftocairo pdfinfo; do
+    [ -f "${POPPLER_DEST}/${bin}" ] \
+      || die "Bundled poppler is missing ${bin}; rerun stage-poppler.sh"
+    if otool -L "${POPPLER_DEST}/${bin}" | sed -n '2,$p' | awk '{print $1}' \
+        | grep -Eq '^(@rpath|/opt/homebrew|/usr/local)'; then
+      die "Bundled ${bin} has non-self-contained deps; rerun stage-poppler.sh"
+    fi
+    if ! env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin \
+        "${POPPLER_DEST}/${bin}" -v >/dev/null 2>&1; then
+      die "Bundled ${bin} fails to load under a minimal environment"
+    fi
+  done
+  log "poppler copied and verified self-contained (pdftoppm, pdftocairo, pdfinfo)"
+else
+  warn "poppler not staged; PDF upload will not work in the packaged app"
+fi
+
 # --- 2. Stage the onedir payload as a Tauri resource -------------------------
 log "Staging backend into Tauri resources"
 rm -rf "${SRC_TAURI_DIR}/backend-dist"
+# Also drop Tauri's cached copy of a previous backend-dist under target/, so the
+# bundler re-copies fresh from this staging dir instead of reusing stale (and
+# possibly read-only) files from an earlier run.
+rm -rf "${SRC_TAURI_DIR}/target/aarch64-apple-darwin/release/backend-dist"
 mkdir -p "${SRC_TAURI_DIR}/backend-dist"
 cp -R "${PY_DIST_DIR}" "${STAGE_DIR}"
+# Tauri's bundler re-signs every Mach-O resource in place and needs write access;
+# Homebrew's poppler binaries (and some copied dylibs) are read-only (0555), which
+# makes the bundler fail with "Permission denied" and can silently drop a resource
+# from the .app. Make the whole staged tree writable so signing always succeeds.
+chmod -R u+w "${STAGE_DIR}"
 
 # --- 3. Build the frontend (production: talk to the local backend) ------------
 log "Building frontend"
 cd "${FRONTEND_DIR}"
 npm install
-VITE_API_BASE="${BACKEND_ORIGIN}" npm run build
+# Long agent timeout: a multi-page PDF extraction can run ~1 min/page with a local
+# model, far past the dev default. Give the packaged app 45 minutes before it aborts
+# the request (the backend has no request timeout and runs to completion regardless).
+VITE_AGENT_TIMEOUT_SECONDS="${VITE_AGENT_TIMEOUT_SECONDS:-2700}" \
+  VITE_API_BASE="${BACKEND_ORIGIN}" npm run build
 [ -f "${FRONTEND_DIR}/dist/index.html" ] || die "frontend build did not produce dist/index.html"
 
 # --- 4. Build the .app with Tauri --------------------------------------------
