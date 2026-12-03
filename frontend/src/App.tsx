@@ -39,7 +39,7 @@ import type {
     ResultView,
     Workflow,
 } from './api'
-import { AgentFailure, api, loadResult, message } from './api'
+import { AgentFailure, api, loadResult, message, providerLabel } from './api'
 import './App.css'
 import isotype from './assets/brand/isotipo_color_fondo-claro.svg'
 import isotypeOnNavy from './assets/brand/isotipo_color_fondo-oscuro.svg'
@@ -848,10 +848,13 @@ function AgentForm({ agent }: { agent: AgentName }) {
             setError('')
             setNotice('')
             try {
-                if (draft.model_provider === 'openai' && key) await api.setKey(key)
                 await api.save(agent, {
                     ...draft,
                     model: selectedModel,
+                    // The key field is only shown for hosted providers. Send it
+                    // only when the user typed one; an empty value is omitted so
+                    // the backend keeps the stored key.
+                    ...(draft.model_provider !== 'ollama' && key ? { api_key: key } : {}),
                     model_settings:
                         draft.model_provider === 'openai'
                             ? {}
@@ -1001,12 +1004,13 @@ function AgentForm({ agent }: { agent: AgentName }) {
                     <RefreshCw size={16} className={models.isFetching ? 'spin' : ''} />
                 </button>
             </div>
-            {draft.model_provider === 'openai' && (
+            {draft.model_provider !== 'ollama' && (
                 <label className="field">
-                    OpenAI API key
+                    {providerLabel(draft.model_provider)} API key
                     <input
                         type="password"
                         autoComplete="off"
+                        placeholder="Leave blank to keep the saved key"
                         value={key}
                         disabled={disabled}
                         onChange={(event) => setKey(event.target.value)}

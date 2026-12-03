@@ -71,17 +71,71 @@ class FileRoutes(unittest.TestCase):
 
     def test_model_catalog_routes(self) -> None:
         self.assertEqual(
-            self.client.get("/get_model_providers/").json(), ["openai", "ollama"]
+            self.client.get("/get_model_providers/").json(),
+            ["openai", "anthropic", "ollama"],
         )
         response = self.client.get("/get_models/", params={"model_provider": "openai"})
         self.assertEqual(response.status_code, 200)
         self.assertIn("gpt-5", response.json())
+        response = self.client.get(
+            "/get_models/", params={"model_provider": "anthropic"}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("claude-opus-5-5", response.json())
         self.assertEqual(
             self.client.get(
                 "/get_models/", params={"model_provider": "missing"}
             ).status_code,
             404,
         )
+
+    def test_upload_config_keeps_stored_api_key_when_none_submitted(self) -> None:
+        # get_config never returns the stored key, so the frontend omits it on a
+        # plain edit; the backend must then carry the stored key forward rather
+        # than overwrite it with an empty value.
+        stored = self.server.CONFIG_BUILDER.load_config_from_db.return_value
+        stored.api_key = "stored-key"
+        stored.model_provider = "anthropic"
+        self.server.CONFIG_BUILDER.update_config_in_db.return_value = True
+
+        response = self.client.post(
+            "/upload_config/",
+            params={"config_name": "data_extractor"},
+            json={
+                "model": "claude-opus-5-5",
+                "model_provider": "anthropic",
+                "domain_knowledge_prompt": "",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        submitted_config = (
+            self.server.CONFIG_BUILDER.update_config_in_db.call_args.args[1]
+        )
+        self.assertEqual(submitted_config.api_key, "stored-key")
+
+    def test_upload_config_overwrites_api_key_when_submitted(self) -> None:
+        stored = self.server.CONFIG_BUILDER.load_config_from_db.return_value
+        stored.api_key = "stored-key"
+        stored.model_provider = "anthropic"
+        self.server.CONFIG_BUILDER.update_config_in_db.return_value = True
+
+        response = self.client.post(
+            "/upload_config/",
+            params={"config_name": "data_extractor"},
+            json={
+                "model": "claude-opus-5-5",
+                "model_provider": "anthropic",
+                "api_key": "new-key",
+                "domain_knowledge_prompt": "",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        submitted_config = (
+            self.server.CONFIG_BUILDER.update_config_in_db.call_args.args[1]
+        )
+        self.assertEqual(submitted_config.api_key, "new-key")
 
     def test_ollama_dependency_status_reports_required_model_state(self) -> None:
         with patch.object(

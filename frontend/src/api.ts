@@ -19,6 +19,9 @@ export type OllamaPullProgress = {
 export type AgentConfig = {
   model: string
   model_provider: string
+  // Write-only: the backend never returns a stored key, so this is sent only
+  // when the user (re)enters one, and omitted otherwise to keep the stored key.
+  api_key?: string
   domain_knowledge_prompt: string
   model_settings?: {
     temperature?: number
@@ -187,10 +190,6 @@ export const api = {
     await confirmed(apiUrl(`/api/reset_config/?config_name=${agent}`), { method: 'POST' })
     await api.initialize()
   },
-  setKey: (key: string) =>
-    confirmed(apiUrl(`/api/set_openai_api_key/?api_key=${encodeURIComponent(key)}`), {
-      method: 'POST',
-    }),
   providers: () => catalog(apiUrl('/api/get_model_providers/')),
   models: (provider: string) =>
     catalog(apiUrl(`/api/get_models/?model_provider=${encodeURIComponent(provider)}`)),
@@ -213,8 +212,8 @@ export const api = {
     if (previousError) body.set('previous_error', previousError)
     if (workflow !== 'pipeline')
       body.set('agent_name', workflow === 'extractor' ? 'data_extractor' : 'analyser')
-    const configured = Number(import.meta.env.VITE_AGENT_TIMEOUT_SECONDS || 600)
-    const timeout = Number.isFinite(configured) && configured > 0 ? configured * 1000 : 600000
+    const configured = Number(import.meta.env.VITE_AGENT_TIMEOUT_SECONDS || 2700)
+    const timeout = Number.isFinite(configured) && configured > 0 ? configured * 1000 : 2700000
     const result = await json<AgentResult>(
       apiUrl(`/api/${workflow === 'pipeline' ? 'run_agents' : 'run_single_agent'}`),
       { method: 'POST', body },
@@ -258,3 +257,13 @@ export async function loadResult(result: AgentResult, workflow: Workflow): Promi
 }
 export const message = (error: unknown) =>
   error instanceof Error ? error.message : 'An unexpected error occurred.'
+
+// Human-readable label for a model provider id (e.g. "openai" -> "OpenAI").
+// Falls back to capitalizing any provider the backend reports that isn't known.
+const PROVIDER_LABELS: Record<string, string> = {
+  openai: 'OpenAI',
+  anthropic: 'Anthropic',
+  ollama: 'Ollama',
+}
+export const providerLabel = (provider: string) =>
+  PROVIDER_LABELS[provider] ?? (provider ? provider[0].toUpperCase() + provider.slice(1) : provider)

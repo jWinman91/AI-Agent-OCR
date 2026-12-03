@@ -226,6 +226,14 @@ class AiAgentOcrApp:
             :param config: Configuration model to upload
             :return: True if successful
             """
+            # The API key is write-only: get_config never returns it, so the
+            # frontend sends it only when the user (re)enters one. An empty
+            # incoming key therefore means "keep the stored one" rather than
+            # "clear it", so we carry the existing value forward.
+            if not config.api_key:
+                config.api_key = self.CONFIG_BUILDER.load_config_from_db(
+                    config_name
+                ).api_key
             updated = self.CONFIG_BUILDER.update_config_in_db(config_name, config)
             if updated:
                 saved_config = self.CONFIG_BUILDER.load_config_from_db(config_name)
