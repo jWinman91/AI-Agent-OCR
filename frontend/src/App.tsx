@@ -292,22 +292,83 @@ function Notice({
         </div>
     )
 }
-function Download({ blob }: { blob: Blob }) {
+// The WebView that Tauri embeds (WKWebView on macOS) ignores the HTML
+// `download` attribute, so the browser `<a download>` trick is a silent no-op
+// in the desktop app. Detect Tauri and route through the native save dialog +
+// fs plugin instead; the plain browser build keeps the anchor path.
+const isTauri = () =>
+    typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
+
+async function saveCsvViaTauri(csv: string): Promise<boolean> {
+    // Dynamic import so the browser bundle never has to resolve the Tauri
+    // modules (they are absent outside the desktop shell).
+    const { save } = await import('@tauri-apps/plugin-dialog')
+    const { writeTextFile } = await import('@tauri-apps/plugin-fs')
+    const path = await save({
+        defaultPath: 'results.csv',
+        filters: [{ name: 'CSV', extensions: ['csv'] }],
+    })
+    if (!path) return false // user cancelled the dialog
+    await writeTextFile(path, csv)
+    return true
+}
+
+// Tauri's WKWebView does not wire up the browser `window.confirm`, so it returns
+// without ever showing a dialog (the OK/Cancel prompt silently resolves to
+// cancel). Route through the dialog plugin's native `ask` in the desktop app and
+// keep `window.confirm` in the browser. Returns true when the user confirms.
+async function confirmDialog(messageText: string): Promise<boolean> {
+    if (!isTauri()) return window.confirm(messageText)
+    const { ask } = await import('@tauri-apps/plugin-dialog')
+    return ask(messageText, { kind: 'warning' })
+}
+
+// The browser `window.open` / `<a target="_blank">` do nothing in Tauri's
+// WKWebView, so open external links through the opener plugin in the desktop app
+// (it hands the URL to the OS default browser) and fall back to window.open in a
+// real browser.
+const OLLAMA_DOWNLOAD_URL = 'https://ollama.com/download'
+
+async function openExternal(url: string): Promise<void> {
+    if (!isTauri()) {
+        window.open(url, '_blank', 'noopener,noreferrer')
+        return
+    }
+    const { openUrl } = await import('@tauri-apps/plugin-opener')
+    await openUrl(url)
+}
+
+function saveCsvViaBrowser(csv: string): void {
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = 'results.csv'
+    anchor.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+function Download({ csv }: { csv: string }) {
+    const [error, setError] = useState<string | null>(null)
     return (
-        <button
-            className="button secondary"
-            onClick={() => {
-                const url = URL.createObjectURL(blob)
-                const anchor = document.createElement('a')
-                anchor.href = url
-                anchor.download = 'results.csv'
-                anchor.click()
-                setTimeout(() => URL.revokeObjectURL(url), 1000)
-            }}
-        >
-            <ArrowDownToLine size={16} />
-            Download CSV
-        </button>
+        <>
+            <button
+                className="button secondary"
+                onClick={async () => {
+                    setError(null)
+                    try {
+                        if (isTauri()) await saveCsvViaTauri(csv)
+                        else saveCsvViaBrowser(csv)
+                    } catch (err) {
+                        setError(`Could not save CSV: ${message(err)}`)
+                    }
+                }}
+            >
+                <ArrowDownToLine size={16} />
+                Download CSV
+            </button>
+            {error && <Notice tone="error">{error}</Notice>}
+        </>
     )
 }
 function Plot({ blob }: { blob: Blob }) {
@@ -351,9 +412,7 @@ function Results({
         <section className="results">
             <div className="section-heading">
                 <h2>Results</h2>
-                {result.csv !== undefined && (
-                    <Download blob={new Blob([result.csv], { type: 'text/csv;charset=utf-8' })} />
-                )}
+                {result.csv !== undefined && <Download csv={result.csv} />}
             </div>
             {result.errors.map((error) => (
                 <Notice key={error}>{error}</Notice>
@@ -872,13 +931,11 @@ function AgentForm({ agent }: { agent: AgentName }) {
                 setError(message(failure))
             }
         })
-    const reset = () => {
-        if (
-            !window.confirm(
-                `Reset ${agent === 'analyser' ? 'analyser' : 'data extractor'} configuration to its defaults?`,
-            )
+    const reset = async () => {
+        const confirmed = await confirmDialog(
+            `Reset ${agent === 'analyser' ? 'analyser' : 'data extractor'} configuration to its defaults?`,
         )
-            return
+        if (!confirmed) return
         void operation('Resetting configuration', async () => {
             setError('')
             setNotice('')
@@ -1042,7 +1099,7 @@ function AgentForm({ agent }: { agent: AgentName }) {
                     <Check size={16} />
                     Save configuration
                 </button>
-                <button className="button subtle danger" disabled={disabled} onClick={reset}>
+                <button className="button subtle danger" disabled={disabled} onClick={() => void reset()}>
                     <RefreshCw size={16} />
                     Reset
                 </button>
@@ -1219,10 +1276,27 @@ function DependencyGate() {
                 {startupState === 'error' && (
                     <>
                         <Notice>{startupError}</Notice>
-                        <button className="button secondary" onClick={() => void initialize()}>
-                            <RefreshCw size={16} />
-                            Check again
-                        </button>
+                        {dependencyStatus?.ollama_reachable === false && (
+                            <p className="dependency-hint">
+                                If Ollama is not installed yet, download it, install it, make sure
+                                it is running, then check again.
+                            </p>
+                        )}
+                        <div className="dependency-actions">
+                            {dependencyStatus?.ollama_reachable === false && (
+                                <button
+                                    className="button primary"
+                                    onClick={() => void openExternal(OLLAMA_DOWNLOAD_URL)}
+                                >
+                                    <ArrowDownToLine size={16} />
+                                    Download &amp; install Ollama
+                                </button>
+                            )}
+                            <button className="button secondary" onClick={() => void initialize()}>
+                                <RefreshCw size={16} />
+                                Check again
+                            </button>
+                        </div>
                     </>
                 )}
                 {installDialogOpen && <InstallModelDialog />}

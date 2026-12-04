@@ -943,6 +943,16 @@ tbody tr:nth-child(even) {
   color: var(--muted);
 }
 
+.dependency-hint {
+  margin: 0;
+}
+
+.dependency-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 .dependency-install {
   width: 100%;
   display: grid;

@@ -1,12 +1,16 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permissions for the AI-Agent-OCR desktop shell. The backend process is spawned directly by the Rust host (std::process::Command), so no shell-plugin scope is required; the window is shown only after the backend is ready.",
+  "description": "Permissions for the AI-Agent-OCR desktop shell. The backend process is spawned directly by the Rust host (std::process::Command), so no shell-plugin scope is required; the window is shown only after the backend is ready. The dialog + fs permissions back the native 'Save CSV' flow: the user picks the destination via the system save dialog, then the frontend writes the chosen file. The opener permission lets the dependency gate open the Ollama download page in the user's default browser when Ollama is unreachable.",
   "windows": ["main"],
   "permissions": [
     "core:default",
     "core:path:default",
     "core:window:allow-show",
-    "core:window:allow-hide"
+    "core:window:allow-hide",
+    "dialog:allow-save",
+    "dialog:allow-ask",
+    "fs:allow-write-text-file",
+    "opener:default"
   ]
 }
