@@ -1,5 +1,37 @@
 # AI-Agent-OCR
 
+Getting numbers off a photo and into a chart can still be annoyingly manual: you read a
+value off a scale, a lab instrument, or personal documents.
+Then you type them into a spreadsheet, and write a script to plot the data.
+
+AI-Agent-OCR automates that loop. You simply upload images or PDFs, say what you want
+extracted, and a team of local AI agents reads the values, structures them into a table,
+and runs the analysis and draws the plot.
+
+With the right open-weight model it can run **completely on your own
+machine** via [Ollama](https://ollama.com). Your images, PDFs, prompts, and the data pulled
+from them never leave your computer — which matters for medical readings, financial
+statements, or anything else you'd rather keep on your machine. OpenAI and Anthropic
+are supported too via your own API key, but is entirely optional.
+
+**Typical uses**: tracking body weight from scale photos, pulling readings from utility
+meters, or turning tables buried in PDF reports into an analysis you can actually
+look at.
+
+It's the successor to [AI-OCR](https://github.com/jWinman91/AI-OCR). This new version
+is built around a multi-agent pipeline: an orchestrator interprets your request, a vision
+agent extracts the data, an analyser writes and runs the plotting code, and helper
+agents fetch external data or repair malformed output.
+
+## How to use the AI-Agent-OCR
+
+<!-- TODO: replace with the YouTube walkthrough once recorded -->
+📺 **Video walkthrough coming soon** — a short tour of the app and how to use it.
+
+<!--
+[![Watch the walkthrough](https://img.youtube.com/vi/VIDEO_ID/0.jpg)](https://www.youtube.com/watch?v=VIDEO_ID)
+-->
+
 ## Run with uv
 - Install uv (macOS):
 
