@@ -21,6 +21,7 @@ import {
     FileImage,
     FileText,
     LoaderCircle,
+    Mail,
     Play,
     RefreshCw,
     ScanLine,
@@ -1304,6 +1305,80 @@ function DependencyGate() {
         </div>
     )
 }
+function LinkedInIcon() {
+    return (
+        <svg width={16} height={16} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.07 2.07 0 1 1 0-4.14 2.07 2.07 0 0 1 0 4.14zM7.12 20.45H3.55V9h3.57v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.22.79 24 1.77 24h20.45c.98 0 1.78-.78 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z" />
+        </svg>
+    )
+}
+function InstagramIcon() {
+    return (
+        <svg width={16} height={16} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41a3.72 3.72 0 0 1-1.38-.9 3.72 3.72 0 0 1-.9-1.38c-.16-.42-.36-1.06-.41-2.23C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.42 2.17 8.8 2.16 12 2.16zM12 0C8.74 0 8.33.01 7.05.07 5.78.13 4.9.33 4.14.63c-.79.3-1.46.72-2.12 1.38C1.35 2.68.93 3.35.63 4.14.33 4.9.13 5.78.07 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.06 1.27.26 2.15.56 2.91.3.79.72 1.46 1.38 2.12.66.66 1.33 1.08 2.12 1.38.76.3 1.64.5 2.91.56C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c1.27-.06 2.15-.26 2.91-.56.79-.3 1.46-.72 2.12-1.38.66-.66 1.08-1.33 1.38-2.12.3-.76.5-1.64.56-2.91.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95c-.06-1.27-.26-2.15-.56-2.91-.3-.79-.72-1.46-1.38-2.12A5.87 5.87 0 0 0 19.86.63c-.76-.3-1.64-.5-2.91-.56C15.67.01 15.26 0 12 0zm0 5.84A6.16 6.16 0 1 0 12 18.16 6.16 6.16 0 0 0 12 5.84zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm7.85-10.41a1.44 1.44 0 1 1-2.88 0 1.44 1.44 0 0 1 2.88 0z" />
+        </svg>
+    )
+}
+// Decorative animated chevron lines for the footer CTA band, matching the
+// winmor.ai footer: faint static zigzags with a bright dash flowing along each.
+// Disabled under prefers-reduced-motion by the .brand-lines .flow CSS.
+const BRAND_LINE_POINTS_TOP =
+    '-80,150 0,230 80,150 160,230 240,150 320,230 400,150 480,230 560,150 640,230 720,150 800,230 880,150 960,230 1040,150 1120,230 1200,150 1280,230 1360,150 1440,230 1520,150 1600,230 1680,150'
+const BRAND_LINE_POINTS_BOTTOM =
+    '-80,330 0,410 80,330 160,410 240,330 320,410 400,330 480,410 560,330 640,410 720,330 800,410 880,330 960,410 1040,330 1120,410 1200,330 1280,410 1360,330 1440,410 1520,330 1600,410 1680,330'
+function BrandLines() {
+    return (
+        <svg
+            className="brand-lines"
+            viewBox="0 0 1600 560"
+            preserveAspectRatio="xMidYMid slice"
+            aria-hidden="true"
+        >
+            <g>
+                <polyline
+                    points={BRAND_LINE_POINTS_TOP}
+                    fill="none"
+                    stroke="#F2B134"
+                    strokeOpacity="0.14"
+                    strokeWidth="2"
+                    strokeLinejoin="round"
+                />
+                <polyline
+                    className="flow"
+                    points={BRAND_LINE_POINTS_TOP}
+                    fill="none"
+                    stroke="#F2B134"
+                    strokeOpacity="0.56"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                    strokeDasharray="2 120"
+                    style={{ animationDuration: '22s' }}
+                />
+            </g>
+            <g>
+                <polyline
+                    points={BRAND_LINE_POINTS_BOTTOM}
+                    fill="none"
+                    stroke="#E63946"
+                    strokeOpacity="0.14"
+                    strokeWidth="2"
+                    strokeLinejoin="round"
+                />
+                <polyline
+                    className="flow"
+                    points={BRAND_LINE_POINTS_BOTTOM}
+                    fill="none"
+                    stroke="#E63946"
+                    strokeOpacity="0.56"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                    strokeDasharray="2 120"
+                    style={{ animationDuration: '28s' }}
+                />
+            </g>
+        </svg>
+    )
+}
 function Shell() {
     const { busy, ready, resetRunWorkspaces } = useWorkspace()
     if (!ready) return <DependencyGate />
@@ -1381,11 +1456,101 @@ function Shell() {
                 </main>
             </div>
             <footer className="site-footer">
-                <span className="brand">
-                    <img className="brand-mark" src={isotypeOnNavy} alt="" width={34} height={23} />
-                    <span className="wordmark">winmor</span>
-                </span>
-                <span>AI built for your goals.</span>
+                <div className="footer-inner">
+                    <div className="footer-cta-band">
+                        <BrandLines />
+                        <div className="footer-cta">
+                            <h2 className="footer-cta-heading">
+                                Let's find together the one process where AI would save you the
+                                most time
+                            </h2>
+                            <p className="footer-cta-sub">
+                                A free 30-minute conversation to understand your goals and see
+                                if we can help.
+                            </p>
+                            <div className="footer-cta-actions">
+                                <a
+                                    className="footer-btn footer-btn-primary"
+                                    href="https://winmor.ai/en/contact/"
+                                    target="_blank"
+                                    rel="noreferrer"
+                                >
+                                    Book a call
+                                </a>
+                                <a
+                                    className="footer-btn footer-btn-outline"
+                                    href="mailto:contacto@winmor.ai"
+                                >
+                                    contacto@winmor.ai
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="footer-columns">
+                        <div className="footer-brand-col">
+                            <span className="brand">
+                                <img
+                                    className="brand-mark"
+                                    src={isotypeOnNavy}
+                                    alt=""
+                                    width={34}
+                                    height={23}
+                                />
+                                <span className="wordmark">winmor</span>
+                            </span>
+                            <p className="footer-tagline">
+                                Strategic AI partner: we identify opportunities, build tailored
+                                solutions and integrate them into your operations.
+                            </p>
+                        </div>
+                        <div className="footer-col">
+                            <h3 className="footer-col-title">Contact</h3>
+                            <a className="footer-link" href="mailto:contacto@winmor.ai">
+                                <Mail size={16} />
+                                contacto@winmor.ai
+                            </a>
+                        </div>
+                        <div className="footer-col">
+                            <h3 className="footer-col-title">Follow us</h3>
+                            <a
+                                className="footer-link"
+                                href="https://www.linkedin.com/company/winmor-ai"
+                                target="_blank"
+                                rel="noreferrer"
+                            >
+                                <LinkedInIcon />
+                                LinkedIn
+                            </a>
+                            <a
+                                className="footer-link"
+                                href="https://www.instagram.com/winmor.ai/"
+                                target="_blank"
+                                rel="noreferrer"
+                            >
+                                <InstagramIcon />
+                                Instagram
+                            </a>
+                        </div>
+                        <nav className="footer-col footer-nav" aria-label="winmor.ai">
+                            <a className="footer-link" href="https://winmor.ai/en/" target="_blank" rel="noreferrer">
+                                Home
+                            </a>
+                            <a className="footer-link" href="https://winmor.ai/en/about/" target="_blank" rel="noreferrer">
+                                About us
+                            </a>
+                            <a className="footer-link" href="https://winmor.ai/en/services/" target="_blank" rel="noreferrer">
+                                Services
+                            </a>
+                            <a className="footer-link" href="https://winmor.ai/en/demos/" target="_blank" rel="noreferrer">
+                                Demos
+                            </a>
+                            <a className="footer-link" href="https://winmor.ai/en/contact/" target="_blank" rel="noreferrer">
+                                Contact
+                            </a>
+                        </nav>
+                    </div>
+                    <div className="footer-legal">© 2026 Winmor. All rights reserved.</div>
+                </div>
             </footer>
         </div>
     )
